@@ -1,0 +1,75 @@
+--- chess_gif/create_frame.py	2024-07-14 09:04:31.000000000 +0200
++++ chess_gif/create_frame.py	2026-06-29 10:22:56.687550062 +0200
+@@ -1,5 +1,5 @@
+ from typing import Tuple
+-from PIL import Image, ImageDraw
++from PIL import Image, ImageDraw, ImageFont
+ import os
+ from pyvips import Image as VipsImage
+ import chess
+@@ -42,6 +42,10 @@
+         piece_theme: str = "merida",
+         h_margin: int = 0,
+         v_margin: int = 0,
++        font: str = "LiberationSans-Regular.ttf",
++        fontsize: int = 0,
++        w_player: str = "",
++        b_player: str = "",
+     ):
+ 
+         root_path = resources.files("chess_gif")
+@@ -68,6 +72,11 @@
+         # Set horizontal and vertical margin
+         self.horizantal_margin = h_margin
+         self.vertical_margin = v_margin
++        self.font = font
++        self.fontsize = fontsize
++
++        self.white_player = w_player
++        self.black_player = b_player
+ 
+         self.create_initial_board()
+ 
+@@ -90,7 +99,10 @@
+         # Atrribute which will have the base image of the board
+         self.board_img = Image.new("RGB", self.img_size)
+         ImageDrawer = ImageDraw.Draw(self.board_img)
+-
++        if (self.fontsize > 0):
++            font = ImageFont.truetype(self.font, self.fontsize)
++            ImageDrawer.text((self.horizantal_margin, 4), self.black_player, font=font, fill="white")
++            ImageDrawer.text((self.horizantal_margin, self.img_size[1] - self.vertical_margin + 4), self.white_player, font=font, fill="white")
+         for i in range(8):
+             y1 = self.vertical_margin + self.side * i
+             y2 = y1 + self.side
+--- chess_gif/gif_maker.py	2024-07-14 09:04:31.000000000 +0200
++++ chess_gif/gif_maker.py	2026-06-29 10:10:02.084807962 +0200
+@@ -70,6 +70,8 @@
+         kwargs.setdefault("h_margin", 0)
+         kwargs.setdefault("v_margin", 0)
+         kwargs.setdefault("delay", 1000)
++        kwargs.setdefault("font", "LiberationSans-Regular.ttf")
++        kwargs.setdefault("fontsize", 0)
+ 
+         self.kwargs = kwargs
+ 
+@@ -126,6 +128,8 @@
+             Destination directory to store the gif file.
+         """
+         chess_game = pgn_reader.read_game(pgn_file)
++        white_player = "{} ({}) : {}".format(chess_game.headers["White"],  chess_game.headers["WhiteELO"], chess_game.headers["Result"])
++        black_player = "{} ({})".format(chess_game.headers["Black"], chess_game.headers["BlackELO"])
+         board_states = [Board()]
+ 
+         main_line_itr = chess_game.mainline()
+@@ -140,6 +144,10 @@
+             piece_theme=self.kwargs["piece_theme"],
+             h_margin=self.kwargs["h_margin"],
+             v_margin=self.kwargs["v_margin"],
++            font=self.kwargs["font"],
++            fontsize=self.kwargs["fontsize"],
++            w_player=white_player,
++            b_player=black_player,
+         )
+ 
+         frames = list(map(lambda x: obj.create_board_image(x), board_states))
